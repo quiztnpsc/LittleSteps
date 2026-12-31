@@ -50,6 +50,22 @@ bar('📖 Chapters',ch.reduce((s,r)=>s+n(6).filter(c=>S[`ch${r}-${c}`]).length,0
 bar('🐷 Saving days',n(100).filter(i=>S['sv'+i]).length,100)];
 return card('🌟 Overall progress: '+Math.round(all.reduce((s,x)=>s+x.p,0)/all.length)+'%',all.map(x=>x.h).join(''))}
 const home=V.home;V.home=()=>home().replace('<div class="g">',()=>progress()+'<div class="g">');
+P.push(['pray','🪔','Prayers','#ffe9c2'],['lang','🗣️','Language','#d9efff']);
+// files stay on this device (IndexedDB); folders and writing sync with the account
+const fdb=()=>new Promise((ok,no)=>{const r=indexedDB.open('lsfiles',1);r.onupgradeneeded=()=>r.result.createObjectStore('f',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function ftx(mode,fn){const d=await fdb();return new Promise((ok,no)=>{const t=d.transaction('f',mode),r=fn(t.objectStore('f'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})}
+async function showFiles(){const el=document.getElementById('fl');if(!el)return;const all=await ftx('readonly',s=>s.getAll());
+el.innerHTML=all.filter(x=>x.folder==el.dataset.f).map(x=>`<div class="r"><span>📄 ${esc(x.name)}</span>${B('fopen','Open',x.id)}${B('fdel','✕',x.id)}</div>`).join('')||'<p>No files yet.</p>'}
+function folderPage(key,title){const f=list(key,[]),x=inside&&f.find(x=>x.id==inside);
+if(x){setTimeout(showFiles);return B('open','⬅ Folders','')+card('📁 '+esc(x.t),`<textarea class="w" rows="14" data-k="note${x.id}" placeholder="Write here">${esc(S['note'+x.id])}</textarea><h3>PDF / Word files</h3><input class="w" type="file" id="up" data-f="${x.id}" accept=".pdf,.doc,.docx"><div id="fl" data-f="${x.id}"></div><p>Files are saved only on this device.</p>`)}
+return card(title,f.map((x,i)=>`<div class="r">${B('open','📁',x.id)}<input data-l="${key}" data-i="${i}" value="${esc(x.t)}" placeholder="Folder name">${B('del','✕',key+'|'+i)}</div>`).join('')+B('add','＋ New folder',key))}
+V.pray=()=>folderPage('prayF','🪔 Prayers');
+V.lang=()=>folderPage('langF','🗣️ Language');
+m.addEventListener('change',async e=>{const t=e.target,file=t.id=='up'&&t.files[0];if(!file)return;
+try{await ftx('readwrite',s=>s.put({id:uid()+Date.now(),folder:t.dataset.f,name:file.name,file}));t.value='';showFiles()}catch(x){alert('Could not save the file. The phone storage may be full.')}});
+m.addEventListener('click',async e=>{const b=e.target.closest('[data-a="fopen"],[data-a="fdel"]');if(!b)return;const{a,v}=b.dataset;
+if(a=='fdel'){if(!confirm('Delete this file?'))return;await ftx('readwrite',s=>s.delete(v));return showFiles()}
+const x=await ftx('readonly',s=>s.get(v));if(!x)return;const l=document.createElement('a');l.href=URL.createObjectURL(x.file);l.download=x.name;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),60000)});
 function draw(){const y=scrollY;
 const ok=cloud?!!cu:S.in,up=mode=='signup';
 m.innerHTML=!ok?`<img src="logo.png" alt="logo"><h1>${up?'Join LittleSteps 🦋':'Welcome back'}</h1><p style="text-align:center">${B('mode','Login','login')}${B('mode','Sign up','signup')}</p><div class="c">${up?'<input class="w" id="nm" placeholder="Your name">':''}<input class="w" id="em" type="email" placeholder="Email"><input class="w" id="pw" type="password" placeholder="Password (6+ characters)">${B('login',up?'Sign up':'Login')}${up?'':B('reset','Forgot password?')}</div><p style="text-align:center">${cloud?'☁️ Cloud account':'📱 Phone-only mode'}</p>`:(page=='home'?'':B('go','🏠 Home','home'))+V[page]()+`<div class="c q">${B('sync','🔄 Update')}<div id="st">${esc(status)}</div></div>`+(page=='home'?'':`<div class="c q">${Q[(now.getDate()+page.length)%Q.length]}</div>`);save();scrollTo(0,y)}
