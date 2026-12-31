@@ -66,9 +66,14 @@ try{await ftx('readwrite',s=>s.put({id:uid()+Date.now(),folder:t.dataset.f,name:
 m.addEventListener('click',async e=>{const b=e.target.closest('[data-a="fopen"],[data-a="fdel"]');if(!b)return;const{a,v}=b.dataset;
 if(a=='fdel'){if(!confirm('Delete this file?'))return;await ftx('readwrite',s=>s.delete(v));return showFiles()}
 const x=await ftx('readonly',s=>s.get(v));if(!x)return;const l=document.createElement('a');l.href=URL.createObjectURL(x.file);l.download=x.name;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),60000)});
+let waiting=cloud;
 function draw(){const y=scrollY;
-const ok=cloud?!!cu:S.in,up=mode=='signup';
-m.innerHTML=!ok?`<img src="logo.png" alt="logo"><h1>${up?'Join LittleSteps 🦋':'Welcome back'}</h1><p style="text-align:center">${B('mode','Login','login')}${B('mode','Sign up','signup')}</p><div class="c">${up?'<input class="w" id="nm" placeholder="Your name">':''}<input class="w" id="em" type="email" placeholder="Email"><input class="w" id="pw" type="password" placeholder="Password (6+ characters)">${B('login',up?'Sign up':'Login')}${up?'':B('reset','Forgot password?')}</div><p style="text-align:center">${cloud?'☁️ Cloud account':'📱 Phone-only mode'}</p>`:(page=='home'?'':B('go','🏠 Home','home'))+V[page]()+`<div class="c q">${B('sync','🔄 Update')}<div id="st">${esc(status)}</div></div>`+(page=='home'?'':`<div class="c q">${Q[(now.getDate()+page.length)%Q.length]}</div>`);save();scrollTo(0,y)}
+// while Firebase is still checking the login, show the saved dashboard (locked) or a loading screen
+const cached=waiting&&!cu&&localStorage.live=='1';
+m.inert=cached;
+if(waiting&&!cu&&!cached){m.innerHTML='<img src="logo.png" alt="logo"><h3>Loading…</h3>';return}
+const ok=cloud?!!cu||cached:S.in,up=mode=='signup';
+m.innerHTML=!ok?`<img src="logo.png" alt="logo"><h1>${up?'Join LittleSteps 🦋':'Welcome back'}</h1><p style="text-align:center">${B('mode','Login','login')}${B('mode','Sign up','signup')}</p><div class="c">${up?'<input class="w" id="nm" placeholder="Your name">':''}<input class="w" id="em" type="email" placeholder="Email"><input class="w" id="pw" type="password" placeholder="Password (6+ characters)">${B('login',up?'Sign up':'Login')}${up?'':B('reset','Forgot password?')}</div><p style="text-align:center">${cloud?'☁️ Cloud account':'📱 Phone-only mode'}</p>`:(page=='home'?'':B('go','🏠 Home','home'))+V[page]()+`<div class="c q">${B('sync','🔄 Update')}<div id="st">${esc(status)}</div></div>`+(page=='home'?'':`<div class="c q">${Q[(now.getDate()+page.length)%Q.length]}</div>`);if(cached)m.insertAdjacentHTML('afterbegin','<h3>🔄 Syncing…</h3>');save();scrollTo(0,y)}
 const hash=async t=>crypto.subtle?[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].join('.'):btoa(encodeURIComponent(t));
 m.onchange=e=>{const t=e.target,{k,l,i}=t.dataset;if(k)S[k]=t.type=='checkbox'?t.checked:t.value;else if(l)S[l][i].t=t.value;else return;if(t.type=='checkbox'||t.type=='number'||t.type=='date')draw();else save()};
 m.oninput=e=>{const{k,l,i}=e.target.dataset;if(e.target.type=='checkbox')return;if(k)S[k]=e.target.value;else if(l)S[l][i].t=e.target.value;else return;save()};
@@ -88,11 +93,11 @@ const h=await hash(p);if(up){if(S.user)return alert('This phone already has an a
 draw()};
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
 if(cloud){firebase.initializeApp(FB);au=firebase.auth();db=firebase.firestore();
-au.onAuthStateChanged(async x=>{if(!x){cu=null;draw();return}
+au.onAuthStateChanged(async x=>{if(!x){cu=null;waiting=false;delete localStorage.live;draw();return}
 if(S.owner&&S.owner!=x.uid)S={};
 const mine=S.owner==x.uid;
 try{const d=await db.doc('users/'+x.uid).get({source:'server'});if(d.exists&&!(mine&&S.dirty)){S=JSON.parse(d.data().d);last=data()}}
-catch(e){if(!mine){alert('Could not load your data. Check internet and database setup, then reopen.');return}}
+catch(e){if(!mine){alert('Could not load your data. Check internet and database setup, then reopen.');waiting=false;delete localStorage.live;draw();return}}
 S.owner=x.uid;if(sessionStorage.nm){S.name=sessionStorage.nm;delete sessionStorage.nm}
-cu=x;page='home';draw()})}
+cu=x;waiting=false;localStorage.live='1';page='home';draw()})}
 draw();
