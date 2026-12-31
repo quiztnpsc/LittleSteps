@@ -66,6 +66,15 @@ try{await ftx('readwrite',s=>s.put({id:uid()+Date.now(),folder:t.dataset.f,name:
 m.addEventListener('click',async e=>{const b=e.target.closest('[data-a="fopen"],[data-a="fdel"]');if(!b)return;const{a,v}=b.dataset;
 if(a=='fdel'){if(!confirm('Delete this file?'))return;await ftx('readwrite',s=>s.delete(v));return showFiles()}
 const x=await ftx('readonly',s=>s.get(v));if(!x)return;const l=document.createElement('a');l.href=URL.createObjectURL(x.file);l.download=x.name;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),60000)});
+P.push(['pages','📔','365 Pages','#f5dcff']);
+const pageNo={};
+const goPage=(id,n)=>pageNo[id]=Math.min(365,Math.max(1,Math.round(+n)||1));
+V.pages=()=>{const f=list('books',[]),x=inside&&f.find(x=>x.id==inside);
+if(x){const n=pageNo[x.id]||1,k=`bk${x.id}_${n}`,done=[...Array(365).keys()].filter(i=>(S[`bk${x.id}_${i+1}`]||'').trim()).length;
+return B('open','⬅ My books','')+card('📔 '+esc(x.t),`<div class="r">${B('pgo','◀',x.id+'|'+(n-1))}<span style="text-align:center">Page ${n} / 365</span>${B('pgo','▶',x.id+'|'+(n+1))}</div><div class="r"><span>Go to page</span><input id="jump" type="number" min="1" max="365" data-b="${x.id}" placeholder="1–365"></div><textarea class="w" rows="18" data-k="${k}" placeholder="Write page ${n} here">${esc(S[k])}</textarea><p>${done} of 365 pages written</p>`)}
+return card('📔 365 Pages',f.map((x,i)=>`<div class="r">${B('open','📔',x.id)}<input data-l="books" data-i="${i}" value="${esc(x.t)}" placeholder="Book name">${B('del','✕','books|'+i)}</div>`).join('')+B('add','＋ Create new book','books'))};
+m.addEventListener('click',e=>{const b=e.target.closest('[data-a="pgo"]');if(b){const[id,n]=b.dataset.v.split('|');goPage(id,n)}});
+m.addEventListener('change',e=>{const t=e.target;if(t.id=='jump'&&t.value){goPage(t.dataset.b,t.value);draw()}});
 let waiting=cloud;
 function draw(){const y=scrollY;
 // while Firebase is still checking the login, show the saved dashboard (locked) or a loading screen
